@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platform Economics & Architecture Modeler</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: { 850: '#151e2e', 900: '#0f172a' },
+                        emerald: { 400: '#34d399', 500: '#10b981' },
+                        amber: { 400: '#fbbf24', 500: '#f59e0b' },
+                        blue: { 400: '#60a5fa', 500: '#3b82f6' },
+                        rose: { 400: '#fb7185', 500: '#f43f5e' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        .tab-active { border-bottom: 2px solid #10b981; color: #10b981; }
+        .tab-inactive { border-bottom: 2px solid transparent; color: #94a3b8; }
+        .tab-inactive:hover { color: #f8fafc; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-200 h-screen flex flex-col overflow-hidden">
+    
+    <!-- Top Navbar -->
+    <header class="bg-slate-850 border-b border-slate-700 p-4 flex justify-between items-center shrink-0">
+        <div>
+            <h1 class="text-2xl font-bold text-white flex items-center gap-3">
+                <svg class="w-6 h-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                Logistics Unit Economics Modeler
+            </h1>
+            <p class="text-sm text-slate-400 mt-1">Trip-Centric OpEx Dashboard for Founder Pitch</p>
+        </div>
+        <div class="flex space-x-1">
+            <button onclick="switchTab('modeler')" id="tab-modeler" class="tab-active px-4 py-2 font-medium transition-colors">📊 Modeler</button>
+            <button onclick="switchTab('breakdown')" id="tab-breakdown" class="tab-inactive px-4 py-2 font-medium transition-colors">💻 Infra Breakdown</button>
+            <button onclick="switchTab('threats')" id="tab-threats" class="tab-inactive px-4 py-2 font-medium transition-colors">⚠️ Hidden Threats</button>
+            <button onclick="switchTab('assumptions')" id="tab-assumptions" class="tab-inactive px-4 py-2 font-medium transition-colors">📝 Math & Assumptions</button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto p-6 bg-slate-900">
+        <div class="max-w-7xl mx-auto">
+
+            <!-- TAB 1: SCENARIO MODELER -->
+            <div id="view-modeler" class="block">
+                
+                <!-- Strategy Toggles -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-slate-800 p-5 rounded-lg border border-slate-700 shadow-lg">
+                        <h3 class="text-sm uppercase tracking-wider text-slate-400 font-semibold mb-4">Mapping Provider</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="map_provider" value="google" checked class="form-radio text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500" onchange="updateAll()">
+                                <span class="text-white">Google Maps <span class="text-xs text-slate-400 block">High Accuracy / High Cost</span></span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="map_provider" value="mapbox" class="form-radio text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500" onchange="updateAll()">
+                                <span class="text-white">Mapbox <span class="text-xs text-slate-400 block">Lower Cost / High Customization</span></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800 p-5 rounded-lg border border-slate-700 shadow-lg">
+                        <h3 class="text-sm uppercase tracking-wider text-slate-400 font-semibold mb-4">Comms Strategy</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="sms_strategy" value="3" checked class="form-radio text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500" onchange="updateAll()">
+                                <span class="text-white">Standard (3 SMS/Trip) <span class="text-xs text-slate-400 block">Status updates via Africa's Talking</span></span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="sms_strategy" value="1" class="form-radio text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500" onchange="updateAll()">
+                                <span class="text-white">Optimized (1 SMS/Trip) <span class="text-xs text-slate-400 block">Rely heavily on free FCM Push</span></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800 p-5 rounded-lg border border-slate-700 shadow-lg">
+                        <h3 class="text-sm uppercase tracking-wider text-slate-400 font-semibold mb-4">Host: Value vs Enterprise</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="host_strategy" value="do" checked class="form-radio text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500" onchange="updateAll()">
+                                <span class="text-white">DigitalOcean + Supabase <span class="text-xs text-slate-400 block">Best Value / Free Bandwidth</span></span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="host_strategy" value="aws" class="form-radio text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500" onchange="updateAll()">
+                                <span class="text-white">Raw AWS (ECS/RDS) <span class="text-xs text-slate-400 block">Enterprise Grade / Egress Taxes</span></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-slate-800 p-5 rounded-lg border border-slate-700 shadow-lg">
+                        <h3 class="text-lg font-semibold text-white mb-4">Total Monthly Run Rate (MRR)</h3>
+                        <div class="relative h-[250px] w-full"><canvas id="stackedBarChart"></canvas></div>
+                    </div>
+                    <div class="bg-slate-800 p-5 rounded-lg border border-slate-700 shadow-lg">
+                        <h3 class="text-lg font-semibold text-white mb-4">Unit Economics: Tech Cost Per Trip</h3>
+                        <div class="relative h-[250px] w-full"><canvas id="unitEconChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="bg-slate-800 rounded-lg border border-slate-700 shadow-lg overflow-hidden">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-850 border-b border-slate-700">
+                                <th class="py-3 px-6 text-slate-300 font-semibold">Tier</th>
+                                <th class="py-3 px-6 text-slate-300 font-semibold">Monthly Trips</th>
+                                <th class="py-3 px-6 text-slate-300 font-semibold">Core Infra</th>
+                                <th class="py-3 px-6 text-slate-300 font-semibold">Maps API</th>
+                                <th class="py-3 px-6 text-slate-300 font-semibold">SMS Comms</th>
+                                <th class="py-3 px-6 text-slate-300 font-semibold">M-Pesa Payouts</th>
+                                <th class="py-3 px-6 text-emerald-400 font-bold">Total Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: TECH BREAKDOWN -->
+            <div id="view-breakdown" class="hidden">
+                <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg mb-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-white">Line Item Audit</h2>
+                        <select id="tierSelect" onchange="updateBreakdown()" class="bg-slate-900 border border-slate-600 text-white rounded px-4 py-2 focus:ring-emerald-500 focus:border-emerald-500">
+                            <option value="0">Testing (100 Trips)</option>
+                            <option value="1">MVP (2,000 Trips)</option>
+                            <option value="2">Growth (10,000 Trips)</option>
+                            <option value="3" selected>Scale (50,000 Trips)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                        <div class="relative h-[300px] w-full">
+                            <canvas id="doughnutChart"></canvas>
+                        </div>
+                        <div class="bg-slate-900 rounded border border-slate-700 p-4">
+                            <h3 class="text-slate-400 font-semibold text-sm uppercase mb-3 border-b border-slate-700 pb-2">Line Item Costs (Monthly)</h3>
+                            <ul id="breakdownList" class="space-y-2 text-sm">
+                                <!-- Populated by JS -->
+                            </ul>
+                            <div class="mt-4 pt-3 border-t border-slate-700 flex justify-between items-center">
+                                <span class="font-bold text-white">Total Platform OpEx</span>
+                                <span id="breakdownTotal" class="font-bold text-emerald-400 text-lg"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: THREATS -->
+            <div id="view-threats" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg border-l-4 border-l-rose-500">
+                        <h3 class="text-xl font-bold text-white mb-2">Threat 1: The Autocomplete Leak</h3>
+                        <p class="text-slate-300 text-sm mb-4">The Google Maps Places API charges per keystroke if not engineered properly.</p>
+                        <div class="bg-slate-900 p-4 rounded text-sm text-slate-300 space-y-2 border border-slate-700">
+                            <p><strong class="text-rose-400">The Danger:</strong> A user typing "Mombasa Road" generates 12 separate API calls. At 50,000 trips, this single input field can cost $1,500/month in wasted calls.</p>
+                            <p><strong class="text-emerald-400">The Fix:</strong> We MUST implement a 500ms "debounce" in React Native and Next.js. The app will only ping Google half a second after the user stops typing.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg border-l-4 border-l-amber-500">
+                        <h3 class="text-xl font-bold text-white mb-2">Threat 2: AWS Egress Taxes</h3>
+                        <p class="text-slate-300 text-sm mb-4">AWS charges $0.09 per GB of data transferred out to the internet.</p>
+                        <div class="bg-slate-900 p-4 rounded text-sm text-slate-300 space-y-2 border border-slate-700">
+                            <p><strong class="text-amber-400">The Danger:</strong> Streaming live WebSocket GPS coordinates to an admin dashboard, plus serving 2MB Proof of Delivery (POD) photos, consumes massive bandwidth.</p>
+                            <p><strong class="text-emerald-400">The Fix:</strong> This is why the primary recommendation is DigitalOcean + Vercel. DO offers generous outbound bandwidth that makes data egress effectively free until massive enterprise scale.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg border-l-4 border-l-blue-500">
+                        <h3 class="text-xl font-bold text-white mb-2">Threat 3: The Android Battery Killer</h3>
+                        <p class="text-slate-300 text-sm mb-4">Budget Android devices (Tecno, Infinix) dominate Kenya and aggressively kill background processes to save battery.</p>
+                        <div class="bg-slate-900 p-4 rounded text-sm text-slate-300 space-y-2 border border-slate-700">
+                            <p><strong class="text-blue-400">The Danger:</strong> If you write your own background GPS tracker, the OS will kill it. Your trucks will "teleport" on the map, ruining ETA calculations and angering customers.</p>
+                            <p><strong class="text-emerald-400">The Fix:</strong> Purchase the $399 one-time license from Transistor Software. It handles OEM battery heuristics and local SQLite buffering when drivers hit 3G dead zones.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg border-l-4 border-l-emerald-500">
+                        <h3 class="text-xl font-bold text-white mb-2">Threat 4: Database Death by GPS</h3>
+                        <p class="text-slate-300 text-sm mb-4">PostgreSQL is meant for relational data (Invoices, Users), not millions of sensor logs.</p>
+                        <div class="bg-slate-900 p-4 rounded text-sm text-slate-300 space-y-2 border border-slate-700">
+                            <p><strong class="text-rose-400">The Danger:</strong> Writing a GPS ping to Postgres every 15 seconds for 1,000 trucks will lock the database tables and crash the application within a month.</p>
+                            <p><strong class="text-emerald-400">The Fix:</strong> Write live GPS coordinates strictly to Redis (Upstash). At the end of the trip, batch the coordinates into a JSON array and dump them into AWS S3/DO Spaces. Postgres only stores the S3 URL.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- TAB 4: ASSUMPTIONS -->
+            <div id="view-assumptions" class="hidden">
+                <div class="bg-slate-800 p-8 rounded-lg border border-slate-700 shadow-lg max-w-4xl">
+                    <h2 class="text-2xl font-bold text-white mb-6 border-b border-slate-700 pb-4">The Mathematical Truth</h2>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-emerald-400 mb-2">1. Communications Math</h3>
+                            <ul class="list-disc pl-6 space-y-2 text-slate-300 text-sm">
+                                <li><strong class="text-white">SMS Rate:</strong> Africa's Talking Kenyan standard rate is KES 0.80, approximating <strong class="text-blue-400">$0.006 USD</strong> per message.</li>
+                                <li><strong class="text-white">Push Notifications:</strong> Firebase Cloud Messaging (FCM) is assumed to be <strong class="text-blue-400">100% Free</strong>.</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h3 class="text-lg font-semibold text-emerald-400 mb-2">2. Map API Cost Modeling</h3>
+                            <ul class="list-disc pl-6 space-y-2 text-slate-300 text-sm">
+                                <li><strong class="text-white">Route Calls:</strong> Strictly engineered to <strong class="text-blue-400">4 calls per trip</strong> (Pickup Geocode, Drop Geocode, Distance Matrix, Directions). Google = $5/1k. Mapbox = $2/1k.</li>
+                                <li><strong class="text-white">Search/Autocomplete:</strong> Assumes a heavily debounced average of <strong class="text-blue-400">10 calls per trip</strong> during the booking phase. Google = $2.83/1k. Mapbox = $0.75/1k.</li>
+                                <li><strong class="text-white">Free Tiers:</strong> Google Maps $200 monthly credit is factored in. Mapbox 100k free requests are factored in.</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h3 class="text-lg font-semibold text-emerald-400 mb-2">3. M-Pesa B2C Averages</h3>
+                            <ul class="list-disc pl-6 space-y-2 text-slate-300 text-sm">
+                                <li><strong class="text-white">Transaction Frequency:</strong> 1 driver payout occurs approximately every <strong class="text-blue-400">15 trips</strong>.</li>
+                                <li><strong class="text-white">Tariff Average:</strong> Modeled at KES 22 (<strong class="text-blue-400">$0.18 USD</strong>) per B2C payout, assuming earnings fall into the mid-tier Safaricom transaction band.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Core Data anchored by Trips
+        const tiers = [
+            { name: 'Testing', trips: 100 }, 
+            { name: 'MVP', trips: 2000 },
+            { name: 'Growth', trips: 10000 },
+            { name: 'Scale', trips: 50000 }
+        ];
+
+        let barChart, lineChart, doughnutChart;
+        let calculatedData = [];
+
+        function switchTab(tabId) {
+            const tabs = ['modeler', 'breakdown', 'threats', 'assumptions'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const view = document.getElementById(`view-${t}`);
+                if (t === tabId) {
+                    btn.classList.replace('tab-inactive', 'tab-active');
+                    view.classList.replace('hidden', 'block');
+                } else {
+                    btn.classList.replace('tab-active', 'tab-inactive');
+                    view.classList.replace('block', 'hidden');
+                }
+            });
+            if(tabId === 'modeler') updateDashboard();
+            if(tabId === 'breakdown') updateBreakdown();
+        }
+
+        function calculateData() {
+            const mapProvider = document.querySelector('input[name="map_provider"]:checked').value;
+            const smsStrategy = parseInt(document.querySelector('input[name="sms_strategy"]:checked').value);
+            const hostStrategy = document.querySelector('input[name="host_strategy"]:checked').value;
+
+            return tiers.map(tier => {
+                const trips = tier.trips;
+
+                // 1. Infra Calculation based on Provider
+                let compute=0, db=0, cache=0, storage=0, cicd=0, egress=0;
+                
+                if(hostStrategy === 'do') {
+                    // DigitalOcean + Supabase (Value)
+                    if(trips <= 100) { compute=10; db=15; cache=0; storage=0; cicd=0; }
+                    else if(trips <= 2000) { compute=25; db=25; cache=10; storage=5; cicd=20; }
+                    else if(trips <= 10000) { compute=50; db=60; cache=20; storage=10; cicd=20; }
+                    else { compute=120; db=150; cache=50; storage=20; cicd=40; egress=10; }
+                } else {
+                    // AWS (Enterprise - higher baseline and egress)
+                    if(trips <= 100) { compute=20; db=25; cache=10; storage=1; cicd=0; egress=1; }
+                    else if(trips <= 2000) { compute=60; db=50; cache=20; storage=5; cicd=20; egress=10;}
+                    else if(trips <= 10000) { compute=150; db=120; cache=40; storage=15; cicd=40; egress=40;}
+                    else { compute=300; db=280; cache=90; storage=40; cicd=60; egress=120; } // Heavy egress penalty
+                }
+                const infraTotal = compute + db + cache + storage + cicd + egress;
+
+                // 2. Maps Calculation (Route Calls + Autocomplete)
+                let mapCost = 0;
+                const routeCalls = trips * 4;
+                const searchCalls = trips * 10; // Debounced autocomplete
+
+                if (mapProvider === 'google') {
+                    const gross = ((routeCalls / 1000) * 5.00) + ((searchCalls / 1000) * 2.83);
+                    mapCost = Math.max(0, gross - 200); // $200 free credit
+                } else {
+                    // Mapbox
+                    const grossRoute = Math.max(0, ((routeCalls - 100000) / 1000) * 2.00);
+                    const grossSearch = Math.max(0, ((searchCalls - 100000) / 1000) * 0.75);
+                    mapCost = grossRoute + grossSearch; 
+                }
+
+                // 3. SMS Calculation
+                const smsCost = trips * smsStrategy * 0.006;
+
+                // 4. M-Pesa Payouts (Platform absorbs fee: 1 payout per 15 trips @ $0.18)
+                const mpesaCost = (trips / 15) * 0.18;
+
+                const total = infraTotal + mapCost + smsCost + mpesaCost;
+                const costPerTrip = total / trips;
+
+                return {
+                    ...tier,
+                    infra: { compute, db, cache, storage, cicd, egress },
+                    infraTotal,
+                    mapCost,
+                    smsCost,
+                    mpesaCost,
+                    total,
+                    costPerTrip
+                };
+            });
+        }
+
+        function updateDashboard() {
+            calculatedData = calculateData();
+            
+            // Table
+            document.getElementById('tableBody').innerHTML = calculatedData.map(d => `
+                <tr class="border-b border-slate-700/50 hover:bg-slate-800/80 transition-colors">
+                    <td class="py-3 px-6 text-white font-medium">${d.name}</td>
+                    <td class="py-3 px-6 text-slate-400">${d.trips.toLocaleString()}</td>
+                    <td class="py-3 px-6 text-slate-300">$${d.infraTotal.toFixed(0)}</td>
+                    <td class="py-3 px-6 text-slate-300">$${d.mapCost.toFixed(0)}</td>
+                    <td class="py-3 px-6 text-slate-300">$${d.smsCost.toFixed(0)}</td>
+                    <td class="py-3 px-6 text-slate-300">$${d.mpesaCost.toFixed(0)}</td>
+                    <td class="py-3 px-6 text-emerald-400 font-bold">$${d.total.toFixed(0)}</td>
+                </tr>
+            `).join('');
+
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.borderColor = '#334155';
+
+            // Bar Chart
+            const ctxBar = document.getElementById('stackedBarChart').getContext('2d');
+            if(barChart) barChart.destroy();
+            barChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: calculatedData.map(d => d.name),
+                    datasets: [
+                        { label: 'Core Infra', data: calculatedData.map(d => d.infraTotal), backgroundColor: '#3b82f6' },
+                        { label: 'Maps API', data: calculatedData.map(d => d.mapCost), backgroundColor: '#10b981' },
+                        { label: 'SMS Comms', data: calculatedData.map(d => d.smsCost), backgroundColor: '#34d399' },
+                        { label: 'M-Pesa Payouts', data: calculatedData.map(d => d.mpesaCost), backgroundColor: '#f59e0b' }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: v => '$' + v } } } }
+            });
+
+            // Line Chart
+            const ctxLine = document.getElementById('unitEconChart').getContext('2d');
+            if(lineChart) lineChart.destroy();
+            lineChart = new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: calculatedData.map(d => d.name),
+                    datasets: [{
+                        label: 'Total Cost per Trip',
+                        data: calculatedData.map(d => d.costPerTrip),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 3, fill: true, tension: 0.4, pointRadius: 5
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: v => '$' + v.toFixed(3) } }, x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: ctx => '$' + ctx.raw.toFixed(3) } } } }
+            });
+            
+            if(!document.getElementById('view-breakdown').classList.contains('hidden')) updateBreakdown();
+        }
+
+        function updateBreakdown() {
+            if(calculatedData.length === 0) calculatedData = calculateData();
+            const tierIndex = document.getElementById('tierSelect').value;
+            const data = calculatedData[tierIndex];
+
+            const breakdownComponents = [
+                { name: 'Compute (App Servers)', cost: data.infra.compute, color: '#3b82f6' },
+                { name: 'Database (Postgres)', cost: data.infra.db, color: '#60a5fa' },
+                { name: 'Cache (Redis)', cost: data.infra.cache, color: '#93c5fd' },
+                { name: 'Storage (S3/Spaces)', cost: data.infra.storage, color: '#bfdbfe' },
+                { name: 'Bandwidth (Egress)', cost: data.infra.egress, color: '#f43f5e' },
+                { name: 'CI/CD (Vercel)', cost: data.infra.cicd, color: '#8b5cf6' },
+                { name: 'Mapping API', cost: data.mapCost, color: '#10b981' },
+                { name: 'SMS Gateway', cost: data.smsCost, color: '#34d399' },
+                { name: 'M-Pesa B2C', cost: data.mpesaCost, color: '#f59e0b' }
+            ].filter(c => c.cost > 0);
+
+            document.getElementById('breakdownList').innerHTML = breakdownComponents.map(c => `
+                <li class="flex justify-between items-center py-1">
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background-color: ${c.color}"></span><span class="text-slate-300">${c.name}</span></div>
+                    <span class="font-mono text-slate-400">$${c.cost.toFixed(0)}</span>
+                </li>
+            `).join('');
+            document.getElementById('breakdownTotal').innerText = `$${data.total.toFixed(0)}`;
+
+            const ctxDoughnut = document.getElementById('doughnutChart').getContext('2d');
+            if(doughnutChart) doughnutChart.destroy();
+            doughnutChart = new Chart(ctxDoughnut, {
+                type: 'doughnut',
+                data: { labels: breakdownComponents.map(c => c.name), datasets: [{ data: breakdownComponents.map(c => c.cost), backgroundColor: breakdownComponents.map(c => c.color), borderWidth: 1, borderColor: '#0f172a' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#cbd5e1' } }, tooltip: { callbacks: { label: ctx => ' $' + ctx.raw.toFixed(0) } } }, cutout: '70%' }
+            });
+        }
+
+        function updateAll() { updateDashboard(); }
+        updateAll();
+    </script>
+</body>
+</html>
